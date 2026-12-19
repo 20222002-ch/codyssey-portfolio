@@ -53,7 +53,11 @@ function updateScroll() {
   if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) {
     current = anchors[anchors.length - 1];
   }
-  anchors.forEach(link => link.classList.toggle('current', link === current));
+  const previous = links.querySelector('.current');
+  if (previous !== current) {
+    previous?.classList.remove('current');
+    current.classList.add('current');
+  }
 }
 
 window.addEventListener('scroll', updateScroll, {passive:true});
