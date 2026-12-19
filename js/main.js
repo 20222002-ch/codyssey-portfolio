@@ -173,3 +173,18 @@ form.addEventListener('submit', event => {
   if (invalid) invalid.focus();
   else feedback.textContent = '입력 검증에 성공했습니다. 데모이므로 실제 발송되지 않습니다.';
 });
+
+// 이름 전체를 접근성 이름으로 유지하고 시각적 텍스트만 순차적으로 표시한다.
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const title = select('h1');
+  const name = title.querySelector('span');
+  const fullName = name.textContent;
+  title.setAttribute('aria-label', "Hello, I'm " + fullName);
+  let length = 1;
+  name.textContent = fullName.slice(0, length);
+  const timer = setInterval(() => {
+    length += 1;
+    name.textContent = fullName.slice(0, length);
+    if (length === fullName.length) clearInterval(timer);
+  }, 100);
+}

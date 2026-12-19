@@ -53,14 +53,14 @@ svg {width:21px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;fill:n
 #theme[aria-pressed=false] svg+svg,#theme[aria-pressed=true] svg:first-child {display:none}
 section {padding:4rem 0}
 #home {
-  background:linear-gradient(var(--veil),transparent 70%),var(--art) 91% bottom / auto 305px no-repeat,var(--sky);
+  background:linear-gradient(var(--veil),transparent 70%),var(--art) 91% bottom / max(100%, 691px) 305px no-repeat,var(--sky);
   image-rendering:pixelated;
   padding:3rem 0 260px;
 }
 .badge {display:flex;align-items:center;gap:10px;font-size:.79rem;font-weight:700;letter-spacing:2px;margin:0}
 .badge::before {content:"";width:9px;height:9px;background:#32ca8d;border:2px solid #1c3543}
 h1 {font-size:clamp(2.25rem,10vw,4.9rem);letter-spacing:-.055em;line-height:1.24;margin:1.1rem 0}
-h1 span {font: .77em Pixel;letter-spacing:-.065em;text-shadow:3px 4px 0 #9588e455}
+h1 span {font: .77em Pixel;letter-spacing:0;text-shadow:3px 4px 0 #9588e455}
 i {display:inline-block;width:.15em;height:.77em;background:var(--accent);margin-left:.12em;animation:blink 1.3s steps(1) infinite}
 @keyframes blink {50% {opacity:0}}
 .intro {font-size:clamp(.83rem,3.6vw,1.12rem);line-height:1.85;margin:0 0 1.8rem;letter-spacing:-.035em}
@@ -120,3 +120,4 @@ footer {padding:2rem 0;justify-content:space-between}
   html {scroll-behavior:auto}
   * {transition:none!important;animation:none!important}
 }
+
