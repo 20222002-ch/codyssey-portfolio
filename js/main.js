@@ -171,11 +171,6 @@ fields.forEach(field => field.addEventListener('input', () => {
 }));
 
 const sendButton = form.querySelector('button');
-const endpoint = form.getAttribute('action');
-if (endpoint) {
-  select('#contact-info').textContent = '이름, 이메일, 메시지는 문의 전달을 위해 Formspree로 전송됩니다.';
-  sendButton.textContent = '문의 보내기 →';
-}
 
 function setSending(sending) {
   sendButton.disabled = sending;
@@ -194,14 +189,9 @@ form.addEventListener('submit', async event => {
     return;
   }
 
-  if (!endpoint) {
-    feedback.textContent = '입력 검증에 성공했습니다. 데모이므로 실제 발송되지 않습니다.';
-    return;
-  }
-
   setSending(true);
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(form.action, {
       method: 'POST',
       headers: { Accept: 'application/json' },
       body: new FormData(form),
