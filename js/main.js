@@ -170,12 +170,56 @@ fields.forEach(field => field.addEventListener('input', () => {
   validate(field);
 }));
 
-form.addEventListener('submit', event => {
+const sendButton = form.querySelector('button');
+const endpoint = form.getAttribute('action');
+if (endpoint) {
+  select('#contact-info').textContent = '이름, 이메일, 메시지는 문의 전달을 위해 Formspree로 전송됩니다.';
+  sendButton.textContent = '문의 보내기 →';
+}
+
+function setSending(sending) {
+  sendButton.disabled = sending;
+  sendButton.textContent = sending ? '전송 중…' : '문의 보내기 →';
+  fields.forEach(field => { field.readOnly = sending; });
+}
+
+form.addEventListener('submit', async event => {
   event.preventDefault();
+  if (sendButton.disabled) return;
+  feedback.textContent = '';
   fields.forEach(validate);
   const invalid = fields.find(field => errors[field.id]);
-  if (invalid) invalid.focus();
-  else feedback.textContent = '입력 검증에 성공했습니다. 데모이므로 실제 발송되지 않습니다.';
+  if (invalid) {
+    invalid.focus();
+    return;
+  }
+
+  if (!endpoint) {
+    feedback.textContent = '입력 검증에 성공했습니다. 데모이므로 실제 발송되지 않습니다.';
+    return;
+  }
+
+  setSending(true);
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new FormData(form),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (!response.ok) {
+      feedback.textContent = response.status === 429
+        ? '전송 요청이 많습니다. 잠시 후 다시 시도해 주세요.'
+        : '문의를 보내지 못했습니다. 입력 내용을 확인하고 다시 시도해 주세요.';
+      return;
+    }
+    form.reset();
+    feedback.textContent = '문의가 접수되었습니다. 감사합니다!';
+  } catch {
+    feedback.textContent = '전송 결과를 확인할 수 없습니다. 네트워크 연결을 확인해 주세요.';
+  } finally {
+    setSending(false);
+  }
 });
 
 // 이름 전체를 접근성 이름으로 유지하고 시각적 텍스트만 순차적으로 표시한다.

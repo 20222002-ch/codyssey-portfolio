@@ -20,7 +20,7 @@ VS Code에서 저장소 폴더를 열고 Live Server 확장으로 index.html을 
 | 테마 버튼 클릭 | theme을 변경하고 localStorage에 저장 | renderTheme이 data-theme을 설정하면 CSS 변수로 색과 풍경이 바뀝니다. 저장값이 없으면 시스템 설정을 따릅니다. |
 | 첫 접속 또는 재시도 | projects.status가 loading에서 success, empty, error 중 하나로 변경 | renderProjects가 로딩 문구, 카드, 빈 목록 또는 재시도 버튼을 표시합니다. |
 | 언어 버튼 클릭 | projects.language 변경 | filter로 언어가 일치하는 저장소를 고르고 map으로 카드 HTML을 만듭니다. |
-| 폼 입력과 제출 | errors에 필드별 오류 기록 | 필드 아래 오류와 aria-invalid를 갱신합니다. submit에서 preventDefault로 페이지 이동을 막고 검증 성공을 안내합니다. 실제 저장과 이메일 발송은 하지 않습니다. |
+| 폼 입력과 제출 | errors에 필드별 오류를 기록하고 전송 중에는 제출 버튼을 비활성화 | 필드 아래 오류와 aria-invalid를 갱신합니다. submit에서 preventDefault로 페이지 이동을 막고 Formspree에 전송합니다. 접수에 성공하면 폼을 비우고 실패하면 입력값을 유지합니다. |
 
 loadProjects는 async 함수로 [GitHub 공개 저장소 API](https://api.github.com/users/20222002-ch/repos?sort=updated&per_page=100)를 fetch로 요청합니다. await로 응답과 JSON 변환을 차례로 기다리며 최근 수정한 저장소를 최대 100개 표시합니다. HTTP 403 같은 실패 응답은 response.ok로 확인하고 오류를 던져 네트워크 오류와 함께 catch에서 처리합니다. 인증 없는 요청은 시간당 60회로 제한될 수 있습니다.
 
@@ -31,7 +31,11 @@ projectCard에서는 구조분해 할당으로 이름과 언어 등 필요한 �
 - 60px 이상 스크롤하면 헤더 배경이 바뀌고 300px 이상에서 맨 위로 버튼이 표시됩니다.
 - Intersection Observer의 threshold는 0.2입니다. 제목과 프로필 등이 보일 때 등장 효과를 적용합니다. 동작 줄이기 설정에서는 타이핑과 등장 효과를 생략합니다.
 - 작은 화면에서 메뉴를 열고 Projects로 이동합니다. 언어를 선택한 뒤 전체를 누르면 원래 목록이 복원됩니다.
-- 빈 폼을 제출하거나 이메일에 a@b를 입력하면 오류가 표시됩니다. 이름, 올바른 이메일, 메시지를 입력하고 다시 제출하면 성공 문구가 표시됩니다.
+- 빈 폼을 제출하거나 이메일에 a@b를 입력하면 오류가 표시됩니다. 수신 주소가 설정되면 유효한 입력은 FormData로 묶어서 fetch로 전송합니다. 성공 문구는 Formspree의 접수를 뜻하며 메일 도착은 수신함에서 확인합니다.
+
+## 문의 수신 설정
+
+Formspree에서 수신 이메일을 인증하고 폼을 만듭니다. Integration에 표시된 공개 주소를 index.html에 있는 form의 action 속성에 지정합니다. 비밀번호나 비공개 API 키는 넣지 않습니다. 현재는 주소가 연결되지 않아 입력 검증만 시연합니다. 위에 설명한 전송 동작은 주소를 지정하면 활성화됩니다.
 
 ## 화면
 

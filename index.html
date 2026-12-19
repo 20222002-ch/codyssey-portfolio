@@ -66,19 +66,19 @@
       <div class="wrap">
         <div>
           <h2>Contact</h2>
-          <p>입력값 검증을 체험하는 데모 폼입니다.<br>메시지는 저장되거나 전송되지 않습니다.</p>
+          <p id="contact-info">입력값 검증을 체험하는 데모 폼입니다.<br>메시지는 저장되거나 전송되지 않습니다.</p>
         </div>
-        <form novalidate>
+        <form method="post" novalidate>
           <label for="name">이름</label>
-          <input id="name" autocomplete="name" required aria-describedby="name-error">
+          <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
           <small id="name-error"></small>
           <label for="email">이메일</label>
-          <input id="email" type="email" autocomplete="email" required aria-describedby="email-error">
+          <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
           <small id="email-error"></small>
           <label for="message">메시지</label>
-          <textarea id="message" rows="5" required aria-describedby="message-error"></textarea>
+          <textarea id="message" name="message" rows="5" required aria-describedby="message-error"></textarea>
           <small id="message-error"></small>
-          <button class="btn">입력 확인하기 →</button>
+          <button class="btn" type="submit">입력 확인하기 →</button>
           <p role="status"></p>
         </form>
       </div>
