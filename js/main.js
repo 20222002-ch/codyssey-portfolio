@@ -111,7 +111,7 @@ function renderProjects() {
     const visible = repos.filter(repo => language === '전체' || repo.language === language);
     results.innerHTML = visible.map(projectCard).join('');
     filters.querySelectorAll('button').forEach(button => {
-      button.setAttribute('aria-pressed', button.textContent === language);
+      button.setAttribute('aria-pressed', button.dataset.language === language);
     });
   }
 }
@@ -121,13 +121,18 @@ function createFilters() {
   ['전체', ...languages].forEach(language => {
     const button = document.createElement('button');
     button.textContent = language;
-    button.addEventListener('click', () => {
-      projects.language = language;
-      renderProjects();
-    });
+    button.dataset.language = language;
     filters.append(button);
   });
 }
+
+// 버튼이 다시 만들어져도 부모에 등록한 리스너 하나로 클릭을 처리한다.
+filters.addEventListener('click', event => {
+  const button = event.target.closest('button[data-language]');
+  if (!button || !filters.contains(button)) return;
+  projects.language = button.dataset.language;
+  renderProjects();
+});
 
 async function loadProjects() {
   projects.status = 'loading';
