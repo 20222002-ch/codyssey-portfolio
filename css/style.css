@@ -2,6 +2,7 @@
 @font-face{font-family:Space;src:url(../fonts/space-grotesk-latin-700-normal.woff2);font-weight:700}
 @font-face{font-family:Pixel;src:url(../fonts/press-start-2p-latin-400-normal.woff2)}
 :root {
+  /* 페이지·보조 배경, 제목·본문, 강조색, 테두리, 검증 오류 */
   --base:#fffefa;
   --soft:#f3f3ff;
   --ink:#191937;
@@ -11,6 +12,7 @@
   --error:#bd2142;
   --font:Space,"Malgun Gothic",sans-serif;
   --gap:1.25rem;
+  /* 첫 화면의 하늘색, 픽셀 풍경, 글자 뒤 그라데이션 */
   --sky:#a1cbfc;
   --art:url(../images/day.png);
   --veil:#edf5ff;
@@ -64,7 +66,7 @@ h1 span {font: .77em Pixel;letter-spacing:0;text-shadow:3px 4px 0 #9588e455}
 i {display:inline-block;width:.15em;height:.77em;background:var(--accent);margin-left:.12em;animation:blink 1.3s steps(1) infinite}
 @keyframes blink {50% {opacity:0}}
 .intro {font-size:clamp(.83rem,3.6vw,1.12rem);line-height:1.85;margin:0 0 1.8rem;letter-spacing:-.035em}
-.actions {gap:14px}
+.actions {gap:14px;align-items:stretch}
 .btn,#top {display:inline-flex;align-items:center;justify-content:center;gap:.7rem;border:2px solid #191937;border-radius:8px;background:#6147d7;color:white;box-shadow:3px 4px #191937;padding:.65rem 1rem;font-size:.9rem;font-weight:700}
 .btn span {font:700 1.15rem var(--font)}
 .secondary {background:#fffefa;color:#191937}
@@ -99,6 +101,17 @@ footer {padding:2rem 0;justify-content:space-between}
 #top[hidden] {display:none}
 .reveal {opacity:0;transform:translateY(20px);transition:opacity .55s,transform .55s}
 .reveal.visible {opacity:1;transform:none}
+@media (width < 375px) {
+  :root {--gap:.75rem}
+  .wrap {width:calc(100% - 2rem)}
+  section {padding:3rem 0}
+  #home {padding-top:2rem}
+  .actions {gap:10px;flex-wrap:wrap}
+  .actions .btn {padding-inline:.65rem;gap:.4rem}
+  article,li {padding:1rem}
+  #filters button {padding-inline:.75rem}
+  #top {bottom:12px;right:12px}
+}
 @media(min-width:768px) {
   #menu {display:none}
   #links,#links.active {display:flex;position:static;flex-direction:row;gap:2vw;padding:0;box-shadow:none;background:none}

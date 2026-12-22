@@ -136,9 +136,11 @@ filters.addEventListener('click', event => {
 
 async function loadProjects() {
   projects.status = 'loading';
+  projects.language = '전체';
+  projects.repos = [];
   renderProjects();
   try {
-    const response = await fetch('https://api.github.com/users/20222002-ch/repos?sort=updated&per_page=100');
+    const response = await fetch('https://api.github.com/users/20222002-ch/repos?sort=updated&direction=desc&per_page=100');
     if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
     const data = await response.json();
     projects.repos = data.map(repo => ({...repo, language:repo.language || '기타'}));
@@ -160,8 +162,15 @@ const errors = {};
 
 function validate(field) {
   const value = field.value.trim();
+  const length = Array.from(value).length;
   let error = '';
   if (!value) error = '필수 입력 항목입니다.';
+  else if (field.id === 'name' && (length > 50 || !/\p{L}/u.test(value))) {
+    error = '이름은 문자를 한 글자 이상 포함해 50자 이내로 입력해 주세요.';
+  }
+  else if (field.id === 'message' && (length < 5 || length > 2000)) {
+    error = '메시지는 5자 이상 2,000자 이하로 입력해 주세요.';
+  }
   else if (field.type === 'email' && (field.validity.typeMismatch || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value))) {
     error = '올바른 이메일 주소를 입력해 주세요.';
   }
@@ -196,10 +205,12 @@ form.addEventListener('submit', async event => {
 
   setSending(true);
   try {
+    const data = new FormData(form);
+    fields.forEach(field => data.set(field.name, field.value.trim()));
     const response = await fetch(form.action, {
       method: 'POST',
       headers: { Accept: 'application/json' },
-      body: new FormData(form),
+      body: data,
       signal: AbortSignal.timeout(15000)
     });
     if (!response.ok) {
