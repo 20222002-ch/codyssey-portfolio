@@ -287,17 +287,39 @@ form.addEventListener('submit', async event => {
   }
 });
 
-// 이름 전체를 접근성 이름으로 유지하고 시각적 텍스트만 순차적으로 표시한다.
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const title = select('h1');
-  const name = title.querySelector('span');
-  const fullName = name.textContent;
-  title.setAttribute('aria-label', "Hello, I'm " + fullName);
-  let length = 1;
-  name.textContent = fullName.slice(0, length);
-  const timer = setInterval(() => {
-    length += 1;
-    name.textContent = fullName.slice(0, length);
-    if (length === fullName.length) clearInterval(timer);
-  }, 100);
+// 전체 문장은 h1의 접근성 이름으로 유지하고, 화면의 두 줄만 순서대로 채운다.
+const title = select('.hero h1');
+const greeting = title.querySelector('b');
+const heroName = title.querySelector('span');
+const firstLine = greeting.textContent;
+const secondLine = heroName.textContent;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let typingTimer;
+let titleVisible = false;
+
+function playTyping() {
+  clearTimeout(typingTimer);
+  let count = 0;
+  function typeNext() {
+    count++;
+    const nameLength = Math.max(0, count - firstLine.length);
+    greeting.textContent = firstLine.slice(0, count);
+    heroName.textContent = secondLine.slice(0, nameLength);
+    greeting.classList.toggle('cursor', nameLength === 0);
+    heroName.classList.toggle('cursor', nameLength > 0);
+    if (nameLength < secondLine.length) {
+      typingTimer = setTimeout(typeNext, count === firstLine.length ? 380 : 145);
+    }
+  }
+  typeNext();
 }
+
+select('#replay').addEventListener('click', playTyping);
+select('#links a[href="#home"]').addEventListener('click', () => {
+  if (titleVisible && !reducedMotion.matches) playTyping();
+});
+const heroObserver = new IntersectionObserver(([entry]) => {
+  titleVisible = entry.intersectionRatio >= 0.6;
+  if (titleVisible && !reducedMotion.matches) playTyping();
+}, {threshold:0.6});
+heroObserver.observe(title);
