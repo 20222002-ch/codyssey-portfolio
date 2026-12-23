@@ -207,29 +207,57 @@ GitHub에 `sort=updated&direction=desc&per_page=100`으로 요청해 최근 업�
 
 ## 트러블슈팅
 
-### 다시 시도를 눌러도 화면이 그대로였던 이유
+아래는 이전 버전과 [수정된 버전](https://github.com/20222002-ch/codyssey-portfolio/tree/a77a201)을 Chrome에서 실행해 다시 촬영한 화면입니다. 사진을 누르면 원본 크기로 볼 수 있습니다.
 
-버튼을 눌렀을 때 새 요청은 발생했습니다. 하지만 GitHub 응답은 다시 HTTP 403이었고, `X-RateLimit-Remaining`은 0이었습니다. 같은 오류 문구가 곧바로 돌아와 클릭이 무시된 것처럼 보였습니다.
+### 1. Projects에서 카드가 사라지고 ‘다시 시도’를 눌러도 같은 오류가 나타남
 
-- 성공한 응답을 10분 동안 재사용해 새로고침으로 발생하는 요청을 줄였습니다.
-- 요청이 실패하면 브라우저와 `projects.json`에서 사용 가능한 최신 목록을 찾습니다. 카드를 표시할 수 있을 때는 오류 안내를 숨깁니다.
-- 저장 목록도 없을 때만 실패 원인과 재시도 버튼을 표시합니다. 한도 초기화 시각을 받았다면 현지 시간으로 안내합니다.
+**문제** · 방문자가 Projects를 열면 프로젝트 대신 “프로젝트를 불러올 수 없습니다.”라는 안내만 보였습니다. **다시 시도**를 눌러도 같은 화면으로 돌아와 어떤 프로젝트도 열 수 없었습니다.
 
-[저장 목록과 재시도 구현](https://github.com/20222002-ch/codyssey-portfolio/commit/6e86c40) · [카드가 보일 때 오류 안내 숨기기](https://github.com/20222002-ch/codyssey-portfolio/commit/95c626c)
+| 수정 전 · 오류만 표시 | 수정 후 · 저장한 목록으로 카드 표시 |
+| --- | --- |
+| ![카드 없이 오류 문구와 다시 시도 버튼만 남은 Projects](screenshots/troubleshooting/api-before.png) | ![같은 403 응답에서도 언어 필터와 프로젝트 카드가 표시되는 화면](screenshots/troubleshooting/api-after.png) |
 
-### 강력 새로고침 후에도 Hero가 움직이지 않은 이유
+**원인 확인** · 실제 장애 당시 GitHub가 HTTP 403을 반환했고, 남은 요청 횟수를 나타내는 `X-RateLimit-Remaining` 값이 0이었습니다. [이전 버전](https://github.com/20222002-ch/codyssey-portfolio/tree/91079c4)에 같은 조건의 모의 응답을 적용했더니 첫 요청과 재시도 요청이 모두 발생했지만 두 번 다 거절됐습니다.
 
-애니메이션을 허용한 테스트에서는 제목이 한 글자씩 나타났지만 실제 PC에서는 처음부터 완성된 문장이 보였습니다. 브라우저 기본 설정으로 다시 확인하자 `matchMedia('(prefers-reduced-motion: reduce)').matches`가 `true`였습니다.
+**수정과 검증** · 성공한 응답을 10분간 재사용하고, 요청이 실패하면 브라우저와 [저장 파일](projects.json)에서 가장 최근의 비어 있지 않은 목록을 찾도록 했습니다. 같은 모의 403에서 카드가 **0개에서 4개**로 늘었습니다. 위 사진은 첫 줄만 보여 줍니다. 저장 목록은 최신 변경 사항이 늦게 반영될 수 있습니다. 저장된 카드도 없을 때는 오류와 재시도 버튼을 표시합니다.
 
-시스템의 동작 줄이기 설정을 기본으로 따르면서 [애니메이션 켜기](screenshots/motion.png) 버튼으로 이 사이트에서만 자동 재생을 선택할 수 있게 했습니다. 새로고침 후에도 선택을 유지하고, 끄면 시스템 설정을 다시 따릅니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/2be850c)
+[저장 목록과 재시도 구현](https://github.com/20222002-ch/codyssey-portfolio/commit/6e86c40) · [오류 표시 조건 수정](https://github.com/20222002-ch/codyssey-portfolio/commit/95c626c)
 
-### 프로젝트 목록에 다른 저장소가 섞인 이유
+### 2. 첫 화면의 인사말과 스크롤 애니메이션이 재생되지 않음
 
-사용자 API는 코디세이 외의 공개 저장소도 반환합니다. 카드만 걸러내면 무관한 언어가 필터에 남을 수 있습니다. `codysseyRepos()`로 먼저 목록을 좁힌 뒤 같은 배열에서 필터와 카드를 만듭니다. 실시간 응답, 캐시, 저장 파일에 같은 기준을 적용했습니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/805cd9c)
+**문제** · 사이트를 열자마자 “Hello, I'm Chungho”가 완성된 채로 보였습니다. 아래로 스크롤해도 카드가 순서대로 나타나지 않았고, 강력 새로고침을 해도 같았습니다. 기존 ↻ 버튼으로는 인사말만 다시 재생할 수 있었습니다.
 
-### 작은 화면에서 버튼 높이가 달랐던 이유
+| 수정 전 · 자동 재생을 켤 방법이 없음 | 수정 후 · 자동 재생을 켜고 이름이 입력되는 순간 |
+| --- | --- |
+| ![인사말이 처음부터 완성돼 있고 자동 재생 설정이 없는 화면](screenshots/troubleshooting/motion-before.png) | ![애니메이션을 켠 직후 이름이 Ch까지 입력되고 끄기 버튼이 보이는 화면](screenshots/troubleshooting/motion-after.png) |
 
-375px 화면에서 첫 화면의 두 버튼 높이가 49px와 50px로 측정됐습니다. `.actions`에 `align-items: stretch`를 적용해 같은 줄의 높이를 맞췄습니다. 375px 미만에서는 간격을 줄이고 버튼이 한 줄에 들어가지 않으면 줄바꿈을 허용했습니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/91079c4)
+**원인 확인** · 이 PC의 Chrome에서 `matchMedia('(prefers-reduced-motion: reduce)').matches`가 `true`였습니다. [이전 버전](https://github.com/20222002-ch/codyssey-portfolio/tree/ddf43a3)은 시스템의 동작 줄이기 설정을 감지해 두 효과를 모두 생략했습니다. 자동 재생을 허용한 환경에서만 테스트할 때는 이 차이가 드러나지 않았습니다.
+
+**수정과 검증** · 시스템 설정은 유지하고 [애니메이션 켜기](screenshots/motion.png) 버튼을 추가했습니다. 두 사진 모두 동작 줄이기를 켠 390px 화면입니다. 오른쪽은 버튼을 누른 직후라서 **애니메이션 끄기**가 보입니다. 새로고침 후에도 선택이 유지되고, 끄면 다시 자동 재생이 멈추는 것을 확인했습니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/2be850c)
+
+### 3. 코디세이 미션 사이에 개인 저장소와 무관한 언어 필터가 섞임
+
+**문제** · Projects에서 **전체**를 선택하면 개인 학습용 `study`와 게임 저장소까지 보였습니다. 코디세이 미션에 없는 C# 버튼도 나타나 방문자가 어떤 작업이 교육 과정의 결과물인지 구분하기 어려웠습니다.
+
+| 수정 전 · 첫 줄 오른쪽에 개인 저장소 study 표시 | 수정 후 · 코디세이 프로젝트 4개만 표시 |
+| --- | --- |
+| ![수정 전 8개 중 앞의 네 카드와 C# 및 기타 필터](screenshots/troubleshooting/filter-before.png) | ![포트폴리오, NPU 시뮬레이터, 퀴즈 게임, 개발 환경 구성 카드와 해당 언어 필터](screenshots/troubleshooting/filter-after.png) |
+
+**원인 확인** · [이전 버전](https://github.com/20222002-ch/codyssey-portfolio/tree/95c626c)은 GitHub 사용자 API가 반환한 모든 공개 저장소에서 카드와 언어 버튼을 만들었습니다.
+
+**수정과 검증** · `codysseyRepos()`로 코디세이 이름 규칙에 맞는 저장소를 먼저 고른 뒤, 그 목록으로 카드와 언어 버튼을 함께 만듭니다. 두 버전에 [동일한 공개 저장소 8개](https://github.com/20222002-ch/codyssey-portfolio/blob/95c626c/projects.json)를 모의 응답으로 제공했습니다. 수정 후에는 **8개 중 4개**만 남았고, C#과 기타 버튼도 사라졌습니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/805cd9c)
+
+### 4. 작은 휴대폰 화면에서 ‘프로젝트 보기’만 두 줄로 접힘
+
+**문제** · 너비 320px에서 첫 화면의 ‘프로젝트 보기’는 두 줄, ‘연락하기’는 한 줄로 표시됐습니다. 왼쪽 버튼만 24px 더 높아 두 버튼의 위아래 경계가 어긋났습니다.
+
+| 수정 전 · 74px와 50px | 수정 후 · 두 버튼 모두 50px |
+| --- | --- |
+| ![프로젝트 보기 문구가 두 줄로 접혀 왼쪽 버튼만 높아진 화면](screenshots/troubleshooting/buttons-before.png) | ![두 버튼 모두 한 줄로 표시되고 위아래가 정렬된 화면](screenshots/troubleshooting/buttons-after.png) |
+
+**원인 확인** · [이전 버전](https://github.com/20222002-ch/codyssey-portfolio/tree/0afda62)에서는 좁은 화면에서도 버튼 안쪽 여백과 버튼 사이 간격이 그대로였습니다. 긴 문구가 먼저 줄바꿈되면서 두 버튼 높이가 달라졌습니다.
+
+**수정과 검증** · 375px 미만에서는 버튼 사이 간격을 14px에서 10px로 줄이고 좌우 여백을 좁혔습니다. `align-items: stretch`로 같은 줄의 높이를 맞추고, 공간이 더 좁아지면 버튼 자체를 다음 줄로 넘깁니다. 320px와 375px에서 모두 두 버튼의 높이가 50px로 일치했습니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/91079c4)
 
 ## 테스트 결과
 
