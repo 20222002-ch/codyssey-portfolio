@@ -1,12 +1,38 @@
 # Chungho의 웹 포트폴리오
 
+![HTML5](https://img.shields.io/badge/HTML5-B83E1D?style=flat-square)
+![CSS](https://img.shields.io/badge/CSS-5041A5?style=flat-square)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square)
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-24292F?style=flat-square)
+
 대전 코디세이 본 과정에서 HTML, CSS, JavaScript로 만든 반응형 포트폴리오입니다. 낮과 밤이 바뀌는 픽셀 풍경과 함께 자기소개, 기술 목록, GitHub 프로젝트, 문의 폼을 제공합니다.
 
 [배포 사이트](https://20222002-ch.github.io/codyssey-portfolio/) · [GitHub 저장소](https://github.com/20222002-ch/codyssey-portfolio)
 
+[화면 보기](#화면) · [트러블슈팅](#트러블슈팅) · [테스트 결과](#테스트-결과) · [학습 회고](#학습-회고)
+
+**직접 확인하기** · [Projects](https://20222002-ch.github.io/codyssey-portfolio/#projects)에서 Python을 선택하면 미니 NPU 시뮬레이터와 퀴즈 게임만 남습니다. 전체를 누르면 추가 요청 없이 원래 목록이 복원됩니다.
+
 ## 실행과 파일별 역할
 
 VS Code에서 저장소 폴더를 열고 `index.html`을 Live Server로 실행합니다. 별도 빌드 없이 GitHub Pages가 `main` 브랜치의 루트에서 사이트를 배포합니다.
+
+```text
+codyssey-portfolio/
+├── index.html
+├── css/
+│   └── style.css
+├── js/
+│   └── main.js
+├── projects.json       # API 요청 실패 시 사용할 공개 저장소 목록
+├── images/             # 낮과 밤 풍경, 프로필
+├── fonts/              # 웹 폰트와 라이선스
+├── screenshots/        # README 화면 예시
+├── .vscode/
+│   └── extensions.json # Live Server 추천 설정
+├── .nojekyll
+└── README.md
+```
 
 - [index.html](index.html) — 콘텐츠의 의미와 읽는 순서, 메뉴의 이동 대상, 폼의 입력 항목을 정의합니다.
 - [css/style.css](css/style.css) — 화면 너비와 테마에 따라 배치, 색상, 글꼴과 애니메이션을 조정합니다.
@@ -179,6 +205,58 @@ GitHub에 `sort=updated&direction=desc&per_page=100`으로 요청해 최근 업�
 
 문의 폼은 Formspree의 Codyssey Portfolio에 연결되어 있습니다. 이름, 이메일, 메시지를 제출하면 인증된 수신 주소로 알림이 발송됩니다. 이 저장소를 복제해 사용할 때는 index.html의 form action을 본인 Formspree 폼의 공개 주소로 교체하세요.
 
+## 트러블슈팅
+
+### 다시 시도를 눌러도 화면이 그대로였던 이유
+
+버튼을 눌렀을 때 새 요청은 발생했습니다. 하지만 GitHub 응답은 다시 HTTP 403이었고, `X-RateLimit-Remaining`은 0이었습니다. 같은 오류 문구가 곧바로 돌아와 클릭이 무시된 것처럼 보였습니다.
+
+- 성공한 응답을 10분 동안 재사용해 새로고침으로 발생하는 요청을 줄였습니다.
+- 요청이 실패하면 브라우저와 `projects.json`에서 사용 가능한 최신 목록을 찾습니다. 카드를 표시할 수 있을 때는 오류 안내를 숨깁니다.
+- 저장 목록도 없을 때만 실패 원인과 재시도 버튼을 표시합니다. 한도 초기화 시각을 받았다면 현지 시간으로 안내합니다.
+
+[저장 목록과 재시도 구현](https://github.com/20222002-ch/codyssey-portfolio/commit/6e86c40) · [카드가 보일 때 오류 안내 숨기기](https://github.com/20222002-ch/codyssey-portfolio/commit/95c626c)
+
+### 강력 새로고침 후에도 Hero가 움직이지 않은 이유
+
+애니메이션을 허용한 테스트에서는 제목이 한 글자씩 나타났지만 실제 PC에서는 처음부터 완성된 문장이 보였습니다. 브라우저 기본 설정으로 다시 확인하자 `matchMedia('(prefers-reduced-motion: reduce)').matches`가 `true`였습니다.
+
+시스템의 동작 줄이기 설정을 기본으로 따르면서 [애니메이션 켜기](screenshots/motion.png) 버튼으로 이 사이트에서만 자동 재생을 선택할 수 있게 했습니다. 새로고침 후에도 선택을 유지하고, 끄면 시스템 설정을 다시 따릅니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/2be850c)
+
+### 프로젝트 목록에 다른 저장소가 섞인 이유
+
+사용자 API는 코디세이 외의 공개 저장소도 반환합니다. 카드만 걸러내면 무관한 언어가 필터에 남을 수 있습니다. `codysseyRepos()`로 먼저 목록을 좁힌 뒤 같은 배열에서 필터와 카드를 만듭니다. 실시간 응답, 캐시, 저장 파일에 같은 기준을 적용했습니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/805cd9c)
+
+### 작은 화면에서 버튼 높이가 달랐던 이유
+
+375px 화면에서 첫 화면의 두 버튼 높이가 49px와 50px로 측정됐습니다. `.actions`에 `align-items: stretch`를 적용해 같은 줄의 높이를 맞췄습니다. 375px 미만에서는 간격을 줄이고 버튼이 한 줄에 들어가지 않으면 줄바꿈을 허용했습니다. [관련 변경](https://github.com/20222002-ch/codyssey-portfolio/commit/91079c4)
+
+## 테스트 결과
+
+Chrome 159에서 [배포본 a77a201](https://github.com/20222002-ch/codyssey-portfolio/tree/a77a201)을 열고 확인했습니다. 화면 너비는 브라우저 뷰포트를 조절해 재현했습니다. 외부 서비스의 응답을 모의로 제공한 항목은 표에 표시했습니다.
+
+| 항목 | 확인한 조건 | 결과 |
+| --- | --- | --- |
+| 반응형 | 280, 320, 360, 374, 375, 390, 767, 768, 1023, 1024, 1440px | 11개 너비에서 가로 넘침 없음. 768px부터 가로 메뉴 표시 |
+| 탐색 | 390px에서 메뉴 열기와 Esc, 스크롤 59→60px 및 299→300px | 메뉴 닫힘, 헤더 배경과 맨 위로 버튼이 각 경계에서 전환됨 |
+| 테마 | 시스템 다크 모드 적용 후 사이트에서 밝은 모드를 선택하고 새로고침 | 시스템 변경 반영 후 사용자 선택 유지 |
+| 애니메이션 | PC 기본 설정과 동작 줄이기 켜짐·꺼짐, 사이트에서 켜기와 끄기 | 타이핑 진행, 카드의 투명도 변화, 선택 저장 및 해제 확인 |
+| 필터와 캐시 | 코디세이 4개와 무관한 저장소 1개가 섞인 모의 응답 | 전체 4개, Python 2개, HTML 1개, JavaScript 1개. 필터 변경과 즉시 새로고침 때 추가 API 요청 없음 |
+| 장애 복구 | 모의 403과 저장 목록 유무, 재시도 후 정상 응답 | 저장 목록이 있으면 카드 4개 표시. 없으면 오류 표시 후 재시도로 복구 |
+| 빈 상태 | 코디세이와 무관한 저장소만 담은 모의 응답 | “표시할 프로젝트가 없습니다.” 표시 |
+| 입력 검사 | 빈 폼, 숫자만 있는 이름, 이름 50·51자, 이메일 형식, 메시지 4·5·2,000·2,001자 | 각 경계에서 유효성 상태 전환 확인. 빈 폼 전송 요청 0건 |
+| 문의 전송 | 모의 429와 200 응답, 처리 중 중복 제출 | 429에서 입력 유지, 200에서 초기화. 두 시도에 요청은 총 2건 |
+
+**실제 메일 수신 기록** · 이전 연동 테스트에서 배포된 문의 폼으로 한 건을 보냈습니다. Formspree의 HTTP 200 응답과 Gmail 받은편지함의 `New submission from Codyssey Portfolio` 메일을 각각 확인했습니다. 이번 재검사에서는 모의 응답을 사용해 추가 메일을 보내지 않았습니다.
+
+## 학습 회고
+
+**같은 화면에도 여러 원인이 있을 수 있습니다.** 재시도 버튼을 눌렀는데 화면이 그대로라면 클릭이 전달되지 않았거나 요청이 다시 실패했을 수 있습니다. 이번에는 클릭 후 요청이 발생했는지, 서버가 어떤 응답을 보냈는지, 마지막에 어떤 상태를 화면에 그렸는지 순서대로 확인해 원인을 찾았습니다.
+
+**원본 데이터와 선택 상태를 분리하면 화면을 되돌리기 쉽습니다.** Python을 선택할 때 원본 배열은 그대로 두고 `projects.language`만 바꿉니다. `renderProjects()`가 같은 상태에서 카드와 선택 버튼을 함께 갱신하므로 전체를 다시 눌러도 서버에 요청할 필요가 없습니다.
+
+**다음 개선점** · 저장 목록은 API 장애 중에도 카드를 보여 주지만 새 미션이 늦게 반영될 수 있습니다. 마지막 갱신 시각을 확인할 수 있게 하면 사용자가 목록의 최신 여부를 판단할 수 있습니다.
+
 ## 화면
 
 ### 데스크톱
@@ -189,6 +267,14 @@ GitHub에 `sort=updated&direction=desc&per_page=100`으로 요청해 최근 업�
 
 ### 다크 모드
 ![야간 풍경과 다크 모드](screenshots/dark.png)
+
+### About Me
+
+![대학교와 대전 코디세이 본 과정을 병행하는 Chungho의 자기소개](screenshots/about.png)
+
+### 동작 줄이기 환경의 첫 화면
+
+<img src="screenshots/motion.png" width="390" alt="시스템에서 동작 줄이기를 켰을 때 Hero 아래에 나타나는 애니메이션 켜기 버튼">
 
 ### 코디세이 프로젝트 전체
 
