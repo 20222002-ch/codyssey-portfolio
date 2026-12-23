@@ -52,7 +52,10 @@ VS Code에서 저장소 폴더를 열고 `index.html`을 Live Server로 실행�
 **초기 렌더링 예시** — Chrome에서 너비 320px일 때 문의 영역은 288px 한 열, 768px일 때는 약 273px와 355px 두 열로 표시됩니다. 소개와 문의는 기본 Grid의 자동 배치로 한 열을 구성하므로 모바일에서 두 영역을 각각 한 열로 되돌리는 CSS 선언이 필요 없습니다. 첫 화면의 열 수는 CSS가 결정하므로 자바스크립트로 화면 폭을 읽고 배치를 다시 변경하는 과정도 없습니다. 이 수치는 배치 측정값이며 로딩 시간은 측정하지 않았습니다.
 
 - **Flexbox**는 한 축의 정렬에 적합합니다. 상단 메뉴는 한 줄이므로 로고의 오른쪽 여백을 `auto`로 두면 남는 공간을 흡수해 메뉴가 오른쪽에 정렬됩니다.
-- **Grid**는 여러 줄의 카드가 같은 열 경계를 공유하도록 맞춥니다. `auto-fit`은 공간에 맞는 열 수를 정하고 `minmax(min(100%, 285px), 1fr)`은 좁은 화면에서 카드가 컨테이너를 넘지 않도록 합니다.
+- **Grid**는 여러 줄의 카드가 같은 열 경계를 공유하도록 맞춥니다. `auto-fit`은 공간에 맞는 열 수를 정합니다. 공통 `.grid`의 285px 기준은 아래의 영역별 규칙으로 덮어씁니다.
+  - Skills의 `ul.grid`는 `minmax(min(100%, 215px), 1fr)`을 사용합니다.
+  - Projects의 `#results`는 뷰포트 너비가 1024px 미만일 때 `minmax(min(100%, 320px), 1fr)`을 사용합니다. 카드 영역이 320px보다 좁으면 그 너비에 맞춰 한 열로 표시합니다.
+  - 1024px 이상에서는 Projects에 `minmax(40%, 1fr)`을 적용합니다. 카드가 2개 이상이면 두 열로 배치하고 한 개만 남으면 카드 너비를 최대 550px로 제한합니다.
 - **CSS 변수**는 `:root`에 색상, 글꼴, 간격을 한 번 정의해 여러 곳에서 재사용합니다. `[data-theme="dark"]`에서 색상과 배경 이미지 변수만 바꾸면 같은 레이아웃에 야간 풍경을 적용할 수 있습니다.
 
 | 적용 위치 | 배치와 변수의 역할 |
@@ -63,6 +66,20 @@ VS Code에서 저장소 폴더를 열고 `index.html`을 Live Server로 실행�
 | Contact | Grid로 소개 문구와 폼을 배치합니다. `--error`는 오류 문구와 잘못 입력한 필드의 테두리에 함께 사용합니다. |
 
 ## 이벤트에서 화면까지
+
+### Python 버튼으로 이해하는 DOM
+
+DOM(Document Object Model)은 브라우저가 HTML을 읽어 만든 문서의 객체 구조입니다. [index.html](index.html)의 `#results`는 처음에 비어 있습니다. [js/main.js](js/main.js)의 `renderProjects()`가 여기에 프로젝트별 `article`을 넣으면 브라우저가 카드를 보여 줍니다.
+
+현재 [전체 목록](screenshots/projects.png)에서 [Python 필터](screenshots/python-filter.png)를 누르면 다음 순서로 화면이 바뀝니다.
+
+1. **선택** — `projects.language`가 `'전체'`에서 `'Python'`으로 바뀝니다.
+2. **계산** — `filter()`가 원본 4개를 유지한 채 Python 프로젝트 2개를 새 배열에 담습니다.
+3. **DOM 변경** — `results.innerHTML = visible.map(projectCard).join('')`이 기존 카드 4개를 새 카드 2개로 교체합니다. `setAttribute()`는 Python 버튼의 `aria-pressed`를 `true`로 바꿉니다.
+
+개발자 도구의 Elements에서 `#results`를 펼친 뒤 전체와 Python을 번갈아 누르면 `article` 개수가 달라집니다. 이때 저장소의 HTML 파일은 그대로입니다.
+
+### 이벤트를 연결하는 방법
 
 `defer`로 HTML 파싱이 끝난 뒤 스크립트를 실행합니다. `querySelector`는 첫 번째 일치 요소를, `querySelectorAll`은 모든 일치 요소를 선택합니다.
 
@@ -98,7 +115,7 @@ Projects에는 대전 코디세이 관련 저장소만 표시합니다. GitHub �
 
 `loadProjects()`는 `try`에서 `fetch`로 [GitHub 공개 저장소 API](https://api.github.com/users/20222002-ch/repos?sort=updated&direction=desc&per_page=100)를 호출하고 `await`로 응답과 JSON 변환을 기다립니다.
 
-- **성공** — 응답에 저장소가 있으면 필터와 카드를 만들고 빈 배열이면 안내 문구만 그립니다.
+- **성공** — 응답에서 `codysseyRepos()`로 코디세이 저장소를 먼저 고릅니다. 한 개 이상 남으면 언어 필터와 카드를 만들고, 하나도 남지 않으면 빈 상태를 표시합니다.
 - **실패** — HTTP 403 등은 `response.ok`로 감지해 오류를 던집니다. 요청이나 JSON 변환에 실패하면 브라우저와 [배포 시 저장한 공개 목록](projects.json) 중 더 최근에 저장된 비어 있지 않은 목록을 사용합니다.
 
 ### 화면을 다시 그리는 시점
@@ -107,8 +124,8 @@ Projects에는 대전 코디세이 관련 저장소만 표시합니다. GitHub �
 
 ```text
 첫 접속 / 다시 시도 → loadProjects() → loading → renderProjects()
-  ├─ 목록 있음 → success → createFilters() → renderProjects()
-  ├─ 빈 배열   → empty   → renderProjects()
+  ├─ 코디세이 저장소 있음 → success → createFilters() → renderProjects()
+  ├─ 코디세이 저장소 없음 → empty   → renderProjects()
   └─ 요청 실패 → 저장 목록이 있으면 success, 없으면 error → renderProjects()
 
 Python 클릭 → language = 'Python' → renderProjects()
@@ -117,9 +134,9 @@ Python 클릭 → language = 'Python' → renderProjects()
 
 | `status` | 조건과 화면 |
 | --- | --- |
-| `loading` | 선택 언어를 전체로 되돌리고 저장소 배열을 비웁니다. `filters.replaceChildren()`으로 기존 버튼을 제거하고 “프로젝트 로딩 중...”을 표시합니다. |
+| `loading` | 선택 언어를 전체로 되돌리고 저장소 배열과 기존 필터 버튼을 비웁니다. 첫 요청에는 “프로젝트 로딩 중...”, 다시 시도할 때는 “GitHub에 다시 요청하는 중…”을 표시합니다. |
 | `success` | 실시간 응답이나 저장된 목록으로 카드를 표시할 수 있으면 오류 안내 없이 언어 필터와 카드만 표시합니다. |
-| `empty` | 빈 배열이면 필터를 다시 만들지 않습니다. 이전 필터와 카드가 사라진 자리에 “표시할 프로젝트가 없습니다.”만 남습니다. |
+| `empty` | GitHub가 빈 배열을 반환하거나 다른 저장소만 반환해 코디세이 저장소가 0개이면 필터와 카드 없이 “표시할 프로젝트가 없습니다.”를 표시합니다. |
 | `error` | API 요청에 실패하고 저장된 카드도 없을 때만 “프로젝트를 불러올 수 없습니다.”와 실패 원인, **다시 시도** 버튼, GitHub 링크를 표시합니다. |
 
 새로고침할 때는 성공한 응답을 10분 동안 재사용합니다. 오류 화면에서는 GitHub가 알려 준 한도 초기화 시각을 현지 시간으로 표시합니다. 다시 시도를 누르면 새로 요청하고 카드를 표시할 수 있게 되면 오류 안내를 지웁니다.
@@ -170,3 +187,25 @@ GitHub에 `sort=updated&direction=desc&per_page=100`으로 요청해 최근 업�
 
 ### 다크 모드
 ![야간 풍경과 다크 모드](screenshots/dark.png)
+
+### 코디세이 프로젝트 전체
+
+![전체 필터에서 보이는 코디세이 프로젝트 네 개](screenshots/projects.png)
+
+### Python 필터 적용
+
+![Python을 선택하면 미니 NPU 시뮬레이터와 콘솔 퀴즈 게임만 남는 화면](screenshots/python-filter.png)
+
+### 모바일 메뉴
+
+<img src="screenshots/mobile-menu.png" width="390" alt="햄버거 버튼으로 Hero부터 Contact까지 다섯 개의 링크를 펼친 화면">
+
+### 문의 폼 유효성 검사
+
+![빈 이름과 메시지, 이메일 형식 오류를 각 입력란 아래 표시한 화면](screenshots/contact-validation.png)
+
+### 문의 접수 성공
+
+아래 화면은 Formspree의 성공 응답을 모의로 재현해 촬영했습니다. 입력란이 비워지고 접수 안내가 표시됩니다.
+
+![문의 접수 성공 문구와 초기화된 입력란](screenshots/contact-success.png)
