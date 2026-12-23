@@ -106,7 +106,7 @@ function renderProjects() {
   if (status === 'loading') {
     filters.replaceChildren();
     results.textContent = retryCount ? 'GitHub에 다시 요청하는 중…' : '프로젝트 로딩 중...';
-  } else if (status === 'error' && !repos.length) {
+  } else if (status === 'error') {
     results.replaceChildren();
   } else if (status === 'empty') {
     results.textContent = '표시할 프로젝트가 없습니다.';
@@ -189,23 +189,23 @@ async function loadProjects() {
     }
     projects.status = projects.repos.length ? 'success' : 'empty';
   } catch (error) {
-    projects.status = 'error';
-    let message = failureReason(response, error);
-    if (retryCount) message = `재시도 ${retryCount}회 실패. ${message}`;
     try {
       const backup = await fetch('./projects.json', {signal:AbortSignal.timeout(4000)});
       if (backup.ok) {
         const snapshot = await backup.json();
-        if (Array.isArray(snapshot.repos) && (!cached || snapshot.savedAt > cached.savedAt)) cached = snapshot;
+        if (Array.isArray(snapshot.repos) && snapshot.repos.length &&
+            (!cached?.repos.length || snapshot.savedAt > cached.savedAt)) cached = snapshot;
       }
     } catch { /* 오프라인에서는 브라우저에 저장된 목록만 사용한다. */ }
     if (cached?.repos.length) {
       projects.repos = cached.repos;
-      message += ` ${new Date(cached.savedAt).toLocaleDateString('ko-KR')} 기준 저장 목록입니다.`;
+      projects.status = 'success';
     } else {
-      message = '프로젝트를 불러올 수 없습니다. ' + message;
+      projects.status = 'error';
+      const reason = failureReason(response, error);
+      const attempts = retryCount ? `재시도 ${retryCount}회 실패. ` : '';
+      showNotice('프로젝트를 불러올 수 없습니다. ' + attempts + reason);
     }
-    showNotice(message);
   }
   projects.repos = projects.repos.map(repo => ({...repo, language:repo.language || '기타'}));
   if (projects.repos.length) createFilters();

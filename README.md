@@ -88,7 +88,7 @@ VS Code에서 저장소 폴더를 열고 `index.html`을 Live Server로 실행�
 `loadProjects()`는 `try`에서 `fetch`로 [GitHub 공개 저장소 API](https://api.github.com/users/20222002-ch/repos?sort=updated&direction=desc&per_page=100)를 호출하고 `await`로 응답과 JSON 변환을 기다립니다.
 
 - **성공** — 응답에 저장소가 있으면 필터와 카드를 만들고 빈 배열이면 안내 문구만 그립니다.
-- **실패** — HTTP 403 등은 `response.ok`로 감지해 오류를 던집니다. `catch`는 이 오류와 네트워크·JSON 변환 오류를 `error` 상태로 바꿔 재시도 버튼을 표시합니다.
+- **실패** — HTTP 403 등은 `response.ok`로 감지해 오류를 던집니다. 요청이나 JSON 변환에 실패하면 브라우저와 [배포 시 저장한 공개 목록](projects.json) 중 더 최근에 저장된 비어 있지 않은 목록을 사용합니다.
 
 ### 화면을 다시 그리는 시점
 
@@ -98,7 +98,7 @@ VS Code에서 저장소 폴더를 열고 `index.html`을 Live Server로 실행�
 첫 접속 / 다시 시도 → loadProjects() → loading → renderProjects()
   ├─ 목록 있음 → success → createFilters() → renderProjects()
   ├─ 빈 배열   → empty   → renderProjects()
-  └─ 요청 실패 → error   → renderProjects()
+  └─ 요청 실패 → 저장 목록이 있으면 success, 없으면 error → renderProjects()
 
 Python 클릭 → language = 'Python' → renderProjects()
   └─ #results 안의 article 교체 + Python 버튼만 aria-pressed="true"
@@ -107,11 +107,11 @@ Python 클릭 → language = 'Python' → renderProjects()
 | `status` | 조건과 화면 |
 | --- | --- |
 | `loading` | 선택 언어를 전체로 되돌리고 저장소 배열을 비웁니다. `filters.replaceChildren()`으로 기존 버튼을 제거하고 “프로젝트 로딩 중...”을 표시합니다. |
-| `success` | 실시간 응답이나 10분 이내의 브라우저 캐시에 저장소가 한 개 이상이면 언어 필터와 프로젝트 카드를 표시합니다. |
+| `success` | 실시간 응답이나 저장된 목록으로 카드를 표시할 수 있으면 오류 안내 없이 언어 필터와 카드만 표시합니다. |
 | `empty` | 빈 배열이면 필터를 다시 만들지 않습니다. 이전 필터와 카드가 사라진 자리에 “표시할 프로젝트가 없습니다.”만 남습니다. |
-| `error` | 실패 원인과 **다시 시도**, GitHub 링크를 표시합니다. 브라우저와 [배포 시 저장한 공개 목록](projects.json) 중 최신 데이터로 카드를 표시합니다. 둘 다 없으면 “프로젝트를 불러올 수 없습니다.”를 표시합니다. |
+| `error` | API 요청에 실패하고 저장된 카드도 없을 때만 “프로젝트를 불러올 수 없습니다.”와 실패 원인, **다시 시도** 버튼, GitHub 링크를 표시합니다. |
 
-인증 없는 요청은 시간당 60회로 제한될 수 있습니다. 새로고침할 때는 성공한 응답을 10분 동안 재사용합니다. 한도 초과 시 GitHub가 알려 준 초기화 시각을 현지 시간으로 표시합니다. 다시 시도를 누르면 캐시를 건너뛰고 새로 요청하며 실패 횟수를 표시합니다.
+새로고침할 때는 성공한 응답을 10분 동안 재사용합니다. 오류 화면에서는 GitHub가 알려 준 한도 초기화 시각을 현지 시간으로 표시합니다. 다시 시도를 누르면 새로 요청하고 카드를 표시할 수 있게 되면 오류 안내를 지웁니다.
 
 ### 선택한 언어로 카드를 그리는 순서
 
