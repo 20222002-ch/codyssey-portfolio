@@ -13,7 +13,7 @@
     <nav class="wrap" aria-label="주요 메뉴">
       <a class="logo" href="#home"><span>&lt;/&gt;</span> Chungho<span>.</span></a>
       <div id="links">
-        <a href="#home" class="current">Home</a>
+        <a href="#home" class="current">Hero</a>
         <a href="#about">About</a>
         <a href="#skills">Skills</a>
         <a href="#projects">Projects</a>
@@ -27,7 +27,7 @@
     </nav>
   </header>
   <main>
-    <section id="home">
+    <section id="home" class="hero" aria-label="Hero">
       <div class="wrap">
         <p class="badge">DAEJEON · CODYSSEY</p>
         <h1>Hello, I'm<br><span>Chungho</span><i aria-hidden="true"></i></h1>
@@ -59,6 +59,7 @@
     </section>
     <section id="projects" class="wrap">
       <h2>Projects</h2>
+      <div id="project-notice" role="status"></div>
       <div id="filters" role="group" aria-label="저장소 언어 선택"></div>
       <div id="results" class="grid" aria-live="polite"></div>
     </section>

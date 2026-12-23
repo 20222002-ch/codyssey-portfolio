@@ -1,0 +1,53 @@
+{
+  "repos": [
+    {
+      "name": "codyssey-portfolio",
+      "language": "JavaScript",
+      "description": "Chungho | Codyssey web portfolio",
+      "stargazers_count": 0
+    },
+    {
+      "name": "study",
+      "language": "HTML",
+      "description": null,
+      "stargazers_count": 0
+    },
+    {
+      "name": "Codyssey-mission_3",
+      "language": "Python",
+      "description": null,
+      "stargazers_count": 0
+    },
+    {
+      "name": "Codyssey_mission2",
+      "language": "Python",
+      "description": null,
+      "stargazers_count": 0
+    },
+    {
+      "name": "Codyssey_mission1",
+      "language": "HTML",
+      "description": null,
+      "stargazers_count": 0
+    },
+    {
+      "name": "TurnOffTheLight",
+      "language": "C#",
+      "description": null,
+      "stargazers_count": 0
+    },
+    {
+      "name": "aseprite-builder",
+      "language": null,
+      "description": "Build Aseprite using Github action(Window, MacOS, Ubuntu) in 10 minutes.",
+      "stargazers_count": 0
+    },
+    {
+      "name": "game",
+      "language": null,
+      "description": null,
+      "stargazers_count": 0
+    }
+  ],
+  "savedAt": 1798006901305
+}

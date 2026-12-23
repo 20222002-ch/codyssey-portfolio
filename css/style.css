@@ -88,6 +88,9 @@ h3 {margin:0}
 h3 a::after {content:"";position:absolute;inset:0}
 article span {color:var(--accent);margin-top:auto;padding-top:1.3rem}
 #filters {flex-wrap:wrap;gap:8px;margin-bottom:1.6rem}
+#project-notice:not(:empty) {margin-bottom:1.5rem;padding:1rem;background:var(--soft);border-radius:12px}
+#project-notice p {margin:0 0 .8rem}
+#project-notice a {display:inline-block;margin:.6rem 1rem;text-decoration:underline}
 #filters button {border:1px solid var(--edge);border-radius:30px;padding:.3rem 1rem}
 #filters button:hover,#filters [aria-pressed=true] {background:var(--accent);color:var(--base)}
 form {display:grid;justify-items:start}

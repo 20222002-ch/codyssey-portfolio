@@ -81,7 +81,11 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 // GitHub 응답은 텍스트로 이스케이프한 뒤 카드에 삽입한다.
 const results = select('#results');
 const filters = select('#filters');
-const projects = {status:'loading', repos:[], language:'전체'};
+const notice = select('#project-notice');
+const cacheKey = 'codyssey-20222002-ch-public-repos-v1';
+const githubUrl = 'https://api.github.com/users/20222002-ch/repos?sort=updated&direction=desc&per_page=100';
+let retryCount = 0;
+const projects = {status:'idle', repos:[], language:'전체'};
 
 function escapeText(value) {
   const element = document.createElement('span');
@@ -101,10 +105,9 @@ function renderProjects() {
   const {status, repos, language} = projects;
   if (status === 'loading') {
     filters.replaceChildren();
-    results.textContent = '프로젝트 로딩 중...';
-  } else if (status === 'error') {
-    results.innerHTML = '<div><p>프로젝트를 불러올 수 없습니다.</p><button class="btn">다시 시도</button></div>';
-    results.querySelector('button').addEventListener('click', loadProjects);
+    results.textContent = retryCount ? 'GitHub에 다시 요청하는 중…' : '프로젝트 로딩 중...';
+  } else if (status === 'error' && !repos.length) {
+    results.replaceChildren();
   } else if (status === 'empty') {
     results.textContent = '표시할 프로젝트가 없습니다.';
   } else {
@@ -134,22 +137,78 @@ filters.addEventListener('click', event => {
   renderProjects();
 });
 
+function failureReason(response, error) {
+  if (error.name === 'TimeoutError') return 'GitHub 응답 시간이 초과됐습니다.';
+  if (!response) return 'GitHub에 연결할 수 없습니다. 네트워크 연결을 확인해 주세요.';
+  const remaining = response.headers.get('X-RateLimit-Remaining');
+  if (response.status === 429 || (response.status === 403 && remaining === '0')) {
+    const reset = Number(response.headers.get('X-RateLimit-Reset')) * 1000;
+    const when = reset > Date.now() ? new Date(reset).toLocaleTimeString('ko-KR') + ' 이후' : '잠시 후';
+    return `GitHub API 요청 한도에 도달했습니다. ${when} 다시 시도해 주세요.`;
+  }
+  if (!response.ok) return `GitHub에서 요청을 처리하지 못했습니다 (HTTP ${response.status}).`;
+  return 'GitHub 응답을 읽을 수 없습니다.';
+}
+
+function showNotice(message) {
+  notice.innerHTML = '<p></p><button type="button" class="btn">다시 시도</button><a href="https://github.com/20222002-ch?tab=repositories">GitHub에서 보기 ↗</a>';
+  notice.querySelector('p').textContent = message;
+  notice.querySelector('button').addEventListener('click', () => {
+    retryCount++;
+    loadProjects();
+  });
+}
+
 async function loadProjects() {
+  if (projects.status === 'loading') return;
+  notice.replaceChildren();
   projects.status = 'loading';
   projects.language = '전체';
   projects.repos = [];
   renderProjects();
+  let cached;
+  let response;
   try {
-    const response = await fetch('https://api.github.com/users/20222002-ch/repos?sort=updated&direction=desc&per_page=100');
-    if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
-    const data = await response.json();
-    projects.repos = data.map(repo => ({...repo, language:repo.language || '기타'}));
+    cached = JSON.parse(localStorage.getItem(cacheKey));
+    if (!Array.isArray(cached?.repos)) cached = null;
+  } catch { cached = null; }
+
+  try {
+    // 짧은 시간에 새로고침해도 API 한도를 소모하지 않는다.
+    if (!retryCount && cached && Date.now() - cached.savedAt < 600000) {
+      projects.repos = cached.repos;
+    } else {
+      response = await fetch(githubUrl, {cache:'no-store', signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
+      const data = await response.json();
+      projects.repos = data.map(({name, language, description, stargazers_count}) =>
+        ({name, language, description, stargazers_count}));
+      try {
+        localStorage.setItem(cacheKey, JSON.stringify({savedAt:Date.now(), repos:projects.repos}));
+      } catch { /* 저장 공간이 부족해도 받은 목록은 표시한다. */ }
+    }
     projects.status = projects.repos.length ? 'success' : 'empty';
-    if (projects.status === 'success') createFilters();
   } catch (error) {
-    console.error(error);
     projects.status = 'error';
+    let message = failureReason(response, error);
+    if (retryCount) message = `재시도 ${retryCount}회 실패. ${message}`;
+    try {
+      const backup = await fetch('./projects.json', {signal:AbortSignal.timeout(4000)});
+      if (backup.ok) {
+        const snapshot = await backup.json();
+        if (Array.isArray(snapshot.repos) && (!cached || snapshot.savedAt > cached.savedAt)) cached = snapshot;
+      }
+    } catch { /* 오프라인에서는 브라우저에 저장된 목록만 사용한다. */ }
+    if (cached?.repos.length) {
+      projects.repos = cached.repos;
+      message += ` ${new Date(cached.savedAt).toLocaleDateString('ko-KR')} 기준 저장 목록입니다.`;
+    } else {
+      message = '프로젝트를 불러올 수 없습니다. ' + message;
+    }
+    showNotice(message);
   }
+  projects.repos = projects.repos.map(repo => ({...repo, language:repo.language || '기타'}));
+  if (projects.repos.length) createFilters();
   renderProjects();
 }
 loadProjects();
