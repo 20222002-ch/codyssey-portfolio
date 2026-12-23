@@ -88,6 +88,13 @@ ul.grid {list-style:none;padding:0;margin:0;grid-template-columns:repeat(auto-fi
 article,li {background:var(--base);border:1px solid var(--edge);border-radius:14px;padding:1.45rem;box-shadow:0 6px 0 #7672b116;overflow-wrap:anywhere}
 strong {display:block;font-size:1.35rem;color:var(--accent)}
 article {display:flex;flex-direction:column;position:relative}
+#results {grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+#results article small {color:var(--accent);font-weight:700;letter-spacing:.12em}
+#results h3 {font-size:1.25rem}
+#results article:only-child {max-width:550px}
+@media(min-width:1024px) {
+  #results {grid-template-columns:repeat(auto-fit,minmax(40%,1fr))}
+}
 article:hover,article:focus-within {transform:translateY(-4px);border-color:var(--accent)}
 h3 {margin:0}
 h3 a::after {content:"";position:absolute;inset:0}

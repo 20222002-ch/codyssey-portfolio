@@ -83,6 +83,17 @@ VS Code에서 저장소 폴더를 열고 `index.html`을 Live Server로 실행�
 
 ## 프로젝트 요청과 상태 관리
 
+Projects에는 대전 코디세이 관련 저장소만 표시합니다. GitHub 응답과 저장 목록에서 이름이 `codyssey-` 또는 `codyssey_`로 시작하거나 `codyssey`인 저장소를 대소문자 구분 없이 고릅니다. 이후 언어 필터를 만들기 때문에 전체 버튼도 코디세이 프로젝트만 보여 줍니다.
+
+| 프로젝트 | 구현 내용 |
+| --- | --- |
+| [미션 01 · 개발 환경 구성](https://github.com/20222002-ch/Codyssey_mission1) | Docker에서 NGINX 실행, 포트와 파일 변경 확인 |
+| [미션 02 · 콘솔 퀴즈 게임](https://github.com/20222002-ch/Codyssey_mission2) | 무작위 출제와 JSON 기록 저장 |
+| [미션 03 · 미니 NPU 시뮬레이터](https://github.com/20222002-ch/Codyssey-mission_3) | 숫자 배열과 필터의 MAC 점수 비교 |
+| [반응형 웹 포트폴리오](https://github.com/20222002-ch/codyssey-portfolio) | GitHub API와 언어 필터를 활용한 미션 목록 |
+
+카드 제목과 설명은 `js/main.js`의 `missions`에 정리했습니다. 새 프로젝트의 설명을 아직 작성하지 않았다면 GitHub 이름과 설명을 사용합니다. 언어 필터는 GitHub가 집계한 대표 언어를 기준으로 합니다.
+
 `projects` 객체에 요청 상태(`status`), 원본 목록(`repos`), 선택 언어(`language`)를 모았습니다. 화면에서 값을 다시 추측하지 않아도 되고, 같은 상태라면 `renderProjects()`가 같은 카드와 버튼을 표시합니다. 예를 들어 Python을 선택한 뒤 전체를 누르면 원본 목록에서 다시 그리므로 추가 요청이 없습니다.
 
 `loadProjects()`는 `try`에서 `fetch`로 [GitHub 공개 저장소 API](https://api.github.com/users/20222002-ch/repos?sort=updated&direction=desc&per_page=100)를 호출하고 `await`로 응답과 JSON 변환을 기다립니다.

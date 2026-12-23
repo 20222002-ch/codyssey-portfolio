@@ -82,10 +82,38 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
 const results = select('#results');
 const filters = select('#filters');
 const notice = select('#project-notice');
-const cacheKey = 'codyssey-20222002-ch-public-repos-v1';
+const cacheKey = 'codyssey-20222002-ch-missions-v2';
 const githubUrl = 'https://api.github.com/users/20222002-ch/repos?sort=updated&direction=desc&per_page=100';
 let retryCount = 0;
 const projects = {status:'idle', repos:[], language:'전체'};
+
+// GitHub 저장소 이름과 미션에서 실제로 구현한 내용을 연결한다.
+const missions = {
+  'codyssey-portfolio': {
+    label: 'WEB',
+    title: '반응형 웹 포트폴리오',
+    summary: 'HTML, CSS, JavaScript로 지금 보고 있는 사이트를 만들었습니다. GitHub에서 프로젝트를 불러오고 선택한 언어에 따라 카드를 다시 그립니다.'
+  },
+  'codyssey-mission_3': {
+    label: 'MISSION 03',
+    title: '미니 NPU 시뮬레이터',
+    summary: '십자가와 X 모양을 숫자 배열로 표현했습니다. 각 필터와 대응하는 값을 곱해 더한 점수(MAC)를 비교해 패턴을 구분합니다.'
+  },
+  'codyssey_mission2': {
+    label: 'MISSION 02',
+    title: 'Python 콘솔 퀴즈 게임',
+    summary: '원하는 수만큼 문제를 중복 없이 뽑아 퀴즈를 풉니다. 직접 추가한 문제와 최고 점수를 JSON 파일에 저장해 다음 실행 때 불러옵니다.'
+  },
+  'codyssey_mission1': {
+    label: 'MISSION 01',
+    title: 'Docker 개발 환경 구성',
+    summary: 'NGINX 웹 서버를 Docker 컨테이너로 실행했습니다. 포트 충돌을 해결하고 로컬에서 수정한 HTML이 서버에 반영되는지 확인했습니다.'
+  }
+};
+
+function codysseyRepos(repos) {
+  return repos.filter(({name}) => /^codyssey(?:[-_]|$)/i.test(name));
+}
 
 function escapeText(value) {
   const element = document.createElement('span');
@@ -94,9 +122,11 @@ function escapeText(value) {
 }
 
 function projectCard({name, description, language, stargazers_count}) {
+  const {label = 'CODYSSEY', title = name, summary = description} = missions[name.toLowerCase()] || {};
   return `<article>
-    <h3><a href="https://github.com/20222002-ch/${encodeURIComponent(name)}">${escapeText(name)} ↗</a></h3>
-    ${description ? `<p>${escapeText(description)}</p>` : ''}
+    <small>${escapeText(label)}</small>
+    <h3><a href="https://github.com/20222002-ch/${encodeURIComponent(name)}">${escapeText(title)} ↗</a></h3>
+    ${summary ? `<p>${escapeText(summary)}</p>` : ''}
     <span>${escapeText(language)} · ☆ ${Number(stargazers_count)}</span>
   </article>`;
 }
@@ -170,7 +200,8 @@ async function loadProjects() {
   let response;
   try {
     cached = JSON.parse(localStorage.getItem(cacheKey));
-    if (!Array.isArray(cached?.repos)) cached = null;
+    if (Array.isArray(cached?.repos)) cached.repos = codysseyRepos(cached.repos);
+    else cached = null;
   } catch { cached = null; }
 
   try {
@@ -181,7 +212,7 @@ async function loadProjects() {
       response = await fetch(githubUrl, {cache:'no-store', signal:AbortSignal.timeout(10000)});
       if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
       const data = await response.json();
-      projects.repos = data.map(({name, language, description, stargazers_count}) =>
+      projects.repos = codysseyRepos(data).map(({name, language, description, stargazers_count}) =>
         ({name, language, description, stargazers_count}));
       try {
         localStorage.setItem(cacheKey, JSON.stringify({savedAt:Date.now(), repos:projects.repos}));
@@ -193,6 +224,7 @@ async function loadProjects() {
       const backup = await fetch('./projects.json', {signal:AbortSignal.timeout(4000)});
       if (backup.ok) {
         const snapshot = await backup.json();
+        snapshot.repos = codysseyRepos(snapshot.repos);
         if (Array.isArray(snapshot.repos) && snapshot.repos.length &&
             (!cached?.repos.length || snapshot.savedAt > cached.savedAt)) cached = snapshot;
       }
