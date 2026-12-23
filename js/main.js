@@ -63,20 +63,31 @@ function updateScroll() {
 window.addEventListener('scroll', updateScroll, {passive:true});
 updateScroll();
 
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(({target, isIntersecting}) => {
-      if (isIntersecting) {
-        target.classList.add('visible');
-        observer.unobserve(target);
-      }
-    });
-  }, {threshold:0.2});
-  document.querySelectorAll('h2, #about img, #skills ul, form').forEach(element => {
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const revealObserver = new IntersectionObserver(entries => {
+  let cardIndex = 0;
+  entries.forEach(({target, intersectionRatio}) => {
+    if (intersectionRatio < 0.2) return;
+    revealObserver.unobserve(target);
+    // 동시에 들어온 카드만 순서대로 표시한다. 한 장씩 스크롤할 때는 바로 시작한다.
+    const delay = target.matches('article') ? Math.min(cardIndex++, 3) * 150 : 0;
+    const show = () => target.classList.add('visible');
+    if (delay) setTimeout(show, delay);
+    else show();
+  });
+}, {threshold:0.2});
+
+function observeReveals(elements) {
+  if (reducedMotion.matches) return;
+  elements.forEach(element => {
     element.classList.add('reveal');
-    observer.observe(element);
+    if (element.matches('form, article')) {
+      element.addEventListener('focusin', () => element.classList.add('visible', 'skip-motion'), {once:true});
+    }
+    revealObserver.observe(element);
   });
 }
+observeReveals(document.querySelectorAll('h2, #about img, #skills ul, form'));
 
 // GitHub 응답은 텍스트로 이스케이프한 뒤 카드에 삽입한다.
 const results = select('#results');
@@ -133,6 +144,7 @@ function projectCard({name, description, language, stargazers_count}) {
 
 function renderProjects() {
   const {status, repos, language} = projects;
+  results.querySelectorAll('article').forEach(card => revealObserver.unobserve(card));
   if (status === 'loading') {
     filters.replaceChildren();
     results.textContent = retryCount ? 'GitHub에 다시 요청하는 중…' : '프로젝트 로딩 중...';
@@ -143,6 +155,7 @@ function renderProjects() {
   } else {
     const visible = repos.filter(repo => language === '전체' || repo.language === language);
     results.innerHTML = visible.map(projectCard).join('');
+    observeReveals(results.querySelectorAll('article'));
     filters.querySelectorAll('button').forEach(button => {
       button.setAttribute('aria-pressed', button.dataset.language === language);
     });
@@ -325,7 +338,6 @@ const greeting = title.querySelector('b');
 const heroName = title.querySelector('span');
 const firstLine = greeting.textContent;
 const secondLine = heroName.textContent;
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let typingTimer;
 let titleVisible = false;
 
