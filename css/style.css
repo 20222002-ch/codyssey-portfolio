@@ -114,14 +114,14 @@ small {color:var(--error);min-height:1.9rem}
 footer {padding:2rem 0;justify-content:space-between}
 #top {position:fixed;bottom:24px;right:24px;padding:.4rem .9rem}
 #top[hidden] {display:none}
-@media (prefers-reduced-motion: no-preference) {
-  .reveal:not(.visible) {opacity:0}
-  .reveal.visible:not(.skip-motion) {animation:reveal-up .8s ease-out backwards}
-  #about .reveal.visible {animation-delay:.2s}
-  @keyframes reveal-up {
-    from {opacity:0;translate:0 20px}
-    to {opacity:1;translate:0 0}
-  }
+#motion {color:var(--ink);background:var(--base);font-size:.9rem;font-weight:700;border:1px solid currentColor;border-radius:8px;padding:.55rem 1rem;margin-bottom:1rem}
+#motion:hover {color:var(--accent)}
+.reveal:not(.visible) {opacity:0}
+.reveal.visible:not(.skip-motion) {animation:reveal-up .8s ease-out backwards}
+#about .reveal.visible {animation-delay:.2s}
+@keyframes reveal-up {
+  from {opacity:0;translate:0 20px}
+  to {opacity:1;translate:0 0}
 }
 @media (width < 375px) {
   :root {--gap:.75rem}
@@ -153,7 +153,8 @@ footer {padding:2rem 0;justify-content:space-between}
   .actions {gap:1.25rem}
 }
 @media(prefers-reduced-motion:reduce) {
-  html {scroll-behavior:auto}
-  * {transition:none!important;animation:none!important}
+  html:not([data-motion="on"]) {scroll-behavior:auto}
+  html:not([data-motion="on"]) * {transition:none!important;animation:none!important}
+  html:not([data-motion="on"]) .reveal {opacity:1}
 }
 

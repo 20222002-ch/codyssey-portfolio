@@ -64,6 +64,9 @@ window.addEventListener('scroll', updateScroll, {passive:true});
 updateScroll();
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const motionButton = select('#motion');
+const motionKey = 'codyssey-portfolio-motion';
+let motionEnabled = false;
 const revealObserver = new IntersectionObserver(entries => {
   let cardIndex = 0;
   entries.forEach(({target, intersectionRatio}) => {
@@ -77,17 +80,20 @@ const revealObserver = new IntersectionObserver(entries => {
   });
 }, {threshold:0.2});
 
+function revealOnFocus(event) {
+  event.currentTarget.classList.add('visible', 'skip-motion');
+}
+
 function observeReveals(elements) {
-  if (reducedMotion.matches) return;
+  if (!motionEnabled) return;
   elements.forEach(element => {
     element.classList.add('reveal');
     if (element.matches('form, article')) {
-      element.addEventListener('focusin', () => element.classList.add('visible', 'skip-motion'), {once:true});
+      element.addEventListener('focusin', revealOnFocus, {once:true});
     }
     revealObserver.observe(element);
   });
 }
-observeReveals(document.querySelectorAll('h2, #about img, #skills ul, form'));
 
 // GitHub 응답은 텍스트로 이스케이프한 뒤 카드에 삽입한다.
 const results = select('#results');
@@ -360,10 +366,39 @@ function playTyping() {
 
 select('#replay').addEventListener('click', playTyping);
 select('#links a[href="#home"]').addEventListener('click', () => {
-  if (titleVisible && !reducedMotion.matches) playTyping();
+  if (titleVisible && motionEnabled) playTyping();
 });
 const heroObserver = new IntersectionObserver(([entry]) => {
   titleVisible = entry.intersectionRatio >= 0.6;
-  if (titleVisible && !reducedMotion.matches) playTyping();
+  if (titleVisible && motionEnabled) playTyping();
 }, {threshold:0.6});
+
+// 시스템에서 동작을 줄인 경우에만 이 사이트의 자동 재생을 따로 선택한다.
+function applyMotion() {
+  motionEnabled = !reducedMotion.matches || localStorage.getItem(motionKey) === 'on';
+  document.documentElement.dataset.motion = motionEnabled ? 'on' : 'off';
+  motionButton.hidden = !reducedMotion.matches;
+  motionButton.textContent = motionEnabled ? '애니메이션 끄기' : '애니메이션 켜기';
+  revealObserver.disconnect();
+  const targets = document.querySelectorAll('h2, #about img, #skills ul, form, #results article');
+  targets.forEach(element => element.classList.remove('reveal', 'visible', 'skip-motion'));
+  if (motionEnabled) {
+    observeReveals(targets);
+    if (titleVisible) playTyping();
+  } else {
+    clearTimeout(typingTimer);
+    greeting.textContent = firstLine;
+    heroName.textContent = secondLine;
+    greeting.classList.remove('cursor');
+    heroName.classList.remove('cursor');
+  }
+}
+
+motionButton.addEventListener('click', () => {
+  if (motionEnabled) localStorage.removeItem(motionKey);
+  else localStorage.setItem(motionKey, 'on');
+  applyMotion();
+});
+reducedMotion.addEventListener('change', applyMotion);
+applyMotion();
 heroObserver.observe(title);
